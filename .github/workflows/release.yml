@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Code auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: 'npm'
@@ -46,7 +46,7 @@ jobs:
           echo "* [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rickrollprotector/)" >> release_notes.md
 
       - name: GitHub Release create (ZIP upload)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: ${{ steps.notes.outputs.title }}
           body_path: release_notes.md
