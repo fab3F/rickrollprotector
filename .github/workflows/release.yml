@@ -5,21 +5,23 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Code auschecken
-        uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: 'npm'
@@ -32,13 +34,15 @@ jobs:
 
       - name: Release Notes prepare
         id: notes
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          git fetch origin tag ${{ github.ref_name }} --force
-          TAG_TITLE=$(git tag -l --format='%(contents:subject)' ${{ github.ref_name }})
-          if [ -z "$TAG_TITLE" ]; then TAG_TITLE=${{ github.ref_name }}; fi
-          echo "title=$TAG_TITLE" >> $GITHUB_OUTPUT
-          git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' ${{ github.ref_name }} > amo_notes.md
-          git tag -l --format='%(contents:body)' ${{ github.ref_name }} > release_notes.md
+          git fetch origin tag "$REF_NAME" --force
+          TAG_TITLE=$(git tag -l --format='%(contents:subject)' "$REF_NAME")
+          if [ -z "$TAG_TITLE" ]; then TAG_TITLE="$REF_NAME"; fi
+          echo "title=$TAG_TITLE" >> "$GITHUB_OUTPUT"
+          git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$REF_NAME" > amo_notes.md
+          git tag -l --format='%(contents:body)' "$REF_NAME" > release_notes.md
           echo "" >> release_notes.md
           echo "---" >> release_notes.md
           echo "### Download & Install" >> release_notes.md
@@ -46,7 +50,7 @@ jobs:
           echo "* [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rickrollprotector/)" >> release_notes.md
 
       - name: GitHub Release create (ZIP upload)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: ${{ steps.notes.outputs.title }}
           body_path: release_notes.md
@@ -72,11 +76,8 @@ jobs:
       - name: Get file paths for AMO
         id: ff-paths
         run: |
-          echo "xpi=$(ls .output/*-firefox.zip)" >> $GITHUB_OUTPUT
-          echo "src=$(ls .output/*-sources.zip)" >> $GITHUB_OUTPUT
-
-      - name: Install dependencies for AMO script
-        run: npm install jsonwebtoken
+          echo "xpi=$(ls .output/*-firefox.zip)" >> "$GITHUB_OUTPUT"
+          echo "src=$(ls .output/*-sources.zip)" >> "$GITHUB_OUTPUT"
 
       - name: Send to Firefox Add-ons (AMO)
         run: node scripts/upload-amo.mjs
@@ -89,21 +90,21 @@ jobs:
           RELEASE_NOTES: ${{ steps.notes.outputs.description }}
           APPROVAL_NOTES: |
             Hello Reviewer,
-            
+
             This extension protects users from known Rickroll links on YouTube.
-            
+
             --- Build Instructions (from uploaded source zip) ---
             1. Prerequisites: Node.js and npm.
             2. Unzip the source code archive and navigate into the folder.
             3. Run `npm ci` to install dependencies.
             4. Run `npm run build:firefox` (or `npx wxt build -b firefox`).
             5. The compiled extension will be output to `.output/firefox-mv3` or `.output/firefox-mv2`.
-            
+
             --- How to test the extension ---
             1. Open the test YouTube Rickroll link: https://www.youtube.com/watch?v=dQw4w9WgXcQ
             2. The extension should intercept the navigation and redirect to the built-in warning page (`error.html`).
             3. Clicking "Proceed" allows the user to continue to the video.
-            
+
             No special accounts or external services are required. All checks are executed locally.
-            
+
             Thank you!
