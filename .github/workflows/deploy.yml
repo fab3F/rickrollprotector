@@ -5,27 +5,31 @@ on:
     branches:
       - master
   schedule:
-    - cron: '0 * * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
-      contents: write 
+      contents: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '20'
 
-      - name: Update Stats generieren (ohne Commit!)
+      - name: Update stats (without commit)
         run: node scripts/update-stats.js
 
-      - name: Prepare Deployment Folder
+      - name: Prepare deployment folder
         run: |
           mkdir deploy_dist
           # 1. Website contents
@@ -36,8 +40,22 @@ jobs:
           cp data/rickrolls.json deploy_dist/
           cp data/stats.json deploy_dist/
 
-      - name: Deploy to gh-pages Branch
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./deploy_dist
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable this workflow (resets inactivity timer)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          FILE=$(basename "${WORKFLOW_REF%%@*}")
+          gh workflow enable "$FILE" --repo "${{ github.repository }}"
