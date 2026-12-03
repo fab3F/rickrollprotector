@@ -1,5 +1,13 @@
 import { browser } from 'wxt/browser';
 
+function isYouTubeUrl(raw) {
+  try {
+    const u = new URL(raw);
+    return (u.protocol === 'https:' || u.protocol === 'http:') &&
+      (u.hostname === 'youtube.com' || u.hostname.endsWith('.youtube.com'));
+  } catch { return false; }
+}
+
 document.title = browser.i18n.getMessage("errorTitle");
 document.querySelectorAll('[data-i18n]').forEach(element => {
   const key = element.getAttribute('data-i18n');
@@ -20,7 +28,7 @@ document.getElementById("btn-back").addEventListener("click", () => {
 });
 
 document.getElementById("btn-once").addEventListener("click", async () => {
-  if (videoId && originalUrl) {
+  if (videoId && originalUrl && isYouTubeUrl(originalUrl)) {
     const expireTime = Date.now() + 22000; 
     const data = await browser.storage.local.get("exceptions");
     const exceptions = data.exceptions || {};
@@ -31,7 +39,7 @@ document.getElementById("btn-once").addEventListener("click", async () => {
 });
 
 document.getElementById("btn-permanent").addEventListener("click", async () => {
-  if (videoId && originalUrl) {
+  if (videoId && originalUrl && isYouTubeUrl(originalUrl)) {
     const data = await browser.storage.local.get("exceptions");
     const exceptions = data.exceptions || {};
     exceptions[videoId] = 'permanent';

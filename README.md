@@ -37,6 +37,8 @@ Do you have any issues with the extension, want to report a bug, or just have a 
 This is how the GitHub Actions workflow utilizes the description and title in the Git commands for an automated release (Example for version 2.1.0):
 
 ```bash
+npm version 2.1.0 --no-git-tag-version
+
 git commit -m "COMMIT TITLE"
 
 git tag -a v2.1.0 -m "<RELEASE TITLE>" -m "- Fixed and optimized communication with Website" -m "LINE 2" -m "LINE 3"
