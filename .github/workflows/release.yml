@@ -50,7 +50,7 @@ jobs:
           echo "* [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rickrollprotector/)" >> release_notes.md
 
       - name: GitHub Release create (ZIP upload)
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: ${{ steps.notes.outputs.title }}
           body_path: release_notes.md
